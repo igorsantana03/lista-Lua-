@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Compras - Feitura da Victoria</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .item-enter {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="h-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
+
+    <div class="min-h-full flex flex-col max-w-3xl mx-auto px-4 py-6 sm:px-6">
+
+        <!-- CABEÇALHO DA APP -->
+        <header class="flex items-center justify-between pb-6 border-b border-slate-200 dark:border-slate-800 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-brand-500 flex items-center justify-center text-white shadow-lg shadow-brand-500/30">
+                    <i class="fa-solid fa-basket-shopping text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">Lista de Compras</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Feitura da Victoria Lua de Oxumare</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-moon text-lg hidden dark:block"></i>
+                    <i class="fa-solid fa-sun text-lg block dark:hidden"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- CARDS DE RESUMO / BARRA DE PROGRESSO -->
+        <section class="mb-6 bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-700/60 shadow-sm">
+            <div class="flex justify-between items-center text-sm font-medium mb-2">
+                <span class="text-slate-600 dark:text-slate-400">Progresso Geral de Compras</span>
+                <span id="progressText" class="text-brand-600 dark:text-brand-500 font-bold">0%</span>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-100 dark:bg-slate-700 h-3 rounded-full overflow-hidden">
+                <div id="progressBar" class="bg-brand-500 h-full w-0 transition-all duration-300 rounded-full"></div>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800">
+                    <span class="block text-[11px] text-slate-400 uppercase font-bold tracking-wider">Total Itens</span>
+                    <span id="statTotal" class="text-lg font-bold text-slate-700 dark:text-slate-200">0</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800">
+                    <span class="block text-[11px] text-slate-400 uppercase font-bold tracking-wider">Pendentes</span>
+                    <span id="statPending" class="text-lg font-bold text-amber-500">0</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800">
+                    <span class="block text-[11px] text-slate-400 uppercase font-bold tracking-wider">Completos</span>
+                    <span id="statCompleted" class="text-lg font-bold text-brand-500">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- FORMULÁRIO DE ADIÇÃO DE ITEM -->
+        <form id="addItemForm" onsubmit="handleAddItem(event)" class="mb-6 bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <!-- Nome do Item -->
+                <div class="sm:col-span-5">
+                    <input type="text" id="itemName" placeholder="Nome do item..." required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                </div>
+
+                <!-- Quantidade Total -->
+                <div class="sm:col-span-2">
+                    <input type="number" id="itemQty" value="1" min="1" max="9999" placeholder="Qtd Total" required
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm text-center">
+                </div>
+
+                <!-- Unidade -->
+                <div class="sm:col-span-2">
+                    <select id="itemUnit"
+                        class="w-full px-2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                        <option value="un">un</option>
+                        <option value="Kg">Kg</option>
+                        <option value="g">g</option>
+                        <option value="L">L</option>
+                        <option value="m">m</option>
+                        <option value="cx">cx</option>
+                        <option value="pct">pct</option>
+                    </select>
+                </div>
+
+                <!-- Categoria -->
+                <div class="sm:col-span-3">
+                    <select id="itemCategory"
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                        <option value="Ibá & Artefatos">Ibá & Artefatos</option>
+                        <option value="Comidas & Mantimentos">Comidas & Mantimentos</option>
+                        <option value="Tecidos">Tecidos</option>
+                        <option value="Relação de Bichos">Relação de Bichos</option>
+                        <option value="Geral">Geral</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-12 mt-1">
+                    <button type="submit"
+                        class="w-full py-2.5 bg-brand-500 hover:bg-brand-600 active:scale-[0.99] text-white font-medium rounded-xl shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Adicionar Item à Lista</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- BARRA DE PESQUISA, FILTROS E AÇÕES -->
+        <div class="space-y-3 mb-4">
+            <div class="flex flex-col sm:flex-row gap-2 justify-between items-center">
+                <!-- Campo de Pesquisa -->
+                <div class="relative w-full sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                    <input type="text" id="searchInput" oninput="handleSearch(event)" placeholder="Pesquisar item..."
+                        class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <!-- Filtros por Estado -->
+                <div class="flex gap-1 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl text-xs font-medium w-full sm:w-auto justify-center">
+                    <button onclick="setFilter('all')" id="filterBtn-all" class="px-3 py-1.5 rounded-lg transition active-filter">Todos</button>
+                    <button onclick="setFilter('pending')" id="filterBtn-pending" class="px-3 py-1.5 rounded-lg transition text-slate-500 dark:text-slate-400">A comprar</button>
+                    <button onclick="setFilter('completed')" id="filterBtn-completed" class="px-3 py-1.5 rounded-lg transition text-slate-500 dark:text-slate-400">Comprados</button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs px-1 pt-1">
+                <button onclick="resetToDefaultList()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 font-medium hover:underline flex items-center gap-1">
+                    <i class="fa-solid fa-rotate-left"></i> Restaurar lista original
+                </button>
+
+                <button onclick="clearCompleted()" class="text-rose-500 hover:text-rose-600 font-medium hover:underline flex items-center gap-1">
+                    <i class="fa-regular fa-trash-can"></i> Limpar comprados
+                </button>
+            </div>
+        </div>
+
+        <!-- LISTA DE ITENS AGRUPADA POR CATEGORIA -->
+        <main class="flex-1 overflow-y-auto space-y-6 pr-0.5" id="itemsContainer">
+            <!-- As categorias e itens serão injetados aqui via JS -->
+        </main>
+
+        <!-- ESTADO VAZIO -->
+        <div id="emptyState" class="hidden flex-1 flex flex-col items-center justify-center py-12 text-center">
+            <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-300 dark:text-slate-600 mb-3 text-2xl">
+                <i class="fa-solid fa-basket-shopping"></i>
+            </div>
+            <p class="text-slate-500 dark:text-slate-400 font-medium">Nenhum item encontrado</p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Tente mudar o filtro ou a busca.</p>
+        </div>
+
+    </div>
+
+    <script>
+        // --- ITENS INICIAIS EXTRAÍDOS DO DOCUMENTO ---
+        const defaultList = [
+            // IBÁ & ARTEFATOS
+            { name: "IBÁ DE OXUMARÉ", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "BÚZIOS (Oxumaré)", totalQty: 1, unit: "pct", category: "Ibá & Artefatos" },
+            { name: "MOEDAS (Oxumaré)", totalQty: 1, unit: "pct", category: "Ibá & Artefatos" },
+            { name: "PENCA DE OXUMARÉ", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "IDÊS DOURADOS PEQUENOS", totalQty: 14, unit: "un", category: "Ibá & Artefatos" },
+            { name: "CONTRA EGUNS COM BÚZIOS", totalQty: 3, unit: "un", category: "Ibá & Artefatos" },
+            { name: "SABÃO DA COSTA MOLE", totalQty: 3, unit: "un", category: "Ibá & Artefatos" },
+            { name: "OROBÔ", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "OTÁ (Oxumaré)", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "FERRAMENTA PEQUENA DE OSSÃE", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "FAVAS DE OXUMARÉ", totalQty: 14, unit: "un", category: "Ibá & Artefatos" },
+            { name: "FERRAMENTA PEQUENA DE OXUMARÉ", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "UAGE", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "CABAÇAS PEQUENAS", totalQty: 14, unit: "un", category: "Ibá & Artefatos" },
+            { name: "CHOCALHO DE CASCAVEL", totalQty: 5, unit: "un", category: "Ibá & Artefatos" },
+            { name: "SACO DE TERRA PRETA", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "CIMENTO BRANCO", totalQty: 1, unit: "Kg", category: "Ibá & Artefatos" },
+            { name: "MISSANGAS AMARELO E PRETO", totalQty: 500, unit: "g", category: "Ibá & Artefatos" },
+            { name: "FIOS DE BÚZIOS", totalQty: 2, unit: "un", category: "Ibá & Artefatos" },
+            { name: "ROLO DE CORDONE ENCERADO", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "MISSANGA BRANCO TRANSPARENTE", totalQty: 500, unit: "g", category: "Ibá & Artefatos" },
+            { name: "FIRMAS BRANCO TRANSPARENTE", totalQty: 9, unit: "un", category: "Ibá & Artefatos" },
+            { name: "FIRMAS AMARELO RAJADA DE PRETO", totalQty: 9, unit: "un", category: "Ibá & Artefatos" },
+            { name: "PENA DE ECODIDÉ", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "IDÉS DOURADOS PARA O BRAÇO", totalQty: 9, unit: "un", category: "Ibá & Artefatos" },
+            { name: "XAURÓS GRANDES", totalQty: 2, unit: "un", category: "Ibá & Artefatos" },
+            { name: "MOCAM COM BÚZIOS", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "PÓS DE OURO / PRATA E BRONZE", totalQty: 9, unit: "un", category: "Ibá & Artefatos" },
+            { name: "OFÁ PEQUENO", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "PACOTE DE FOLHA ABRE-CAMINHO E FORTUNA SECA", totalQty: 1, unit: "pct", category: "Ibá & Artefatos" },
+            { name: "IBÁ YEMONJA", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "BÚZIOS (Yemonja)", totalQty: 1, unit: "pct", category: "Ibá & Artefatos" },
+            { name: "MOEDAS (Yemonja)", totalQty: 1, unit: "pct", category: "Ibá & Artefatos" },
+            { name: "PENCA DE YEMONJA", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "IDÊS PRATA PEQUENO", totalQty: 4, unit: "un", category: "Ibá & Artefatos" },
+            { name: "FAVA DE ALIBÉ", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "FAVA DE ARIDÃ", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "OTÁ MÉDIO", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "FAVAS DE YEMONJA", totalQty: 4, unit: "un", category: "Ibá & Artefatos" },
+            { name: "FERRAMENTA DE YEMONJA", totalQty: 1, unit: "un", category: "Ibá & Artefatos" },
+            { name: "CONCHAS STILLO SHELL", totalQty: 4, unit: "un", category: "Ibá & Artefatos" },
+
+            // COMIDAS & MANTIMENTOS
+            { name: "FARINHA FEIJÃO FRADINHO", totalQty: 4, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "FARINHA DE MILHO BRANCA", totalQty: 3, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "VINHO LICOROSO", totalQty: 1, unit: "L", category: "Comidas & Mantimentos" },
+            { name: "GIN", totalQty: 1, unit: "L", category: "Comidas & Mantimentos" },
+            { name: "FARINHA DE MILHO AMARELA", totalQty: 2, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "MILHO DE GALINHA", totalQty: 3, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "FEIJÃO PRETO", totalQty: 2, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "FEIJÃO FRADINHO", totalQty: 2, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "FARINHA DE MANDIOCA CRUA", totalQty: 4, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "QUIABO", totalQty: 2, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "CHAMPANHE - DOCE", totalQty: 2, unit: "L", category: "Comidas & Mantimentos" },
+            { name: "CANGICA BRANCA", totalQty: 3, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "INHAME DO NORTE (CARÁ)", totalQty: 5, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "MILHO PARA PIPOCA", totalQty: 2, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "AZEITE DE DENDÊ", totalQty: 4, unit: "L", category: "Comidas & Mantimentos" },
+            { name: "MEL", totalQty: 2, unit: "L", category: "Comidas & Mantimentos" },
+            { name: "ÓLEO DE COZINHA", totalQty: 5, unit: "L", category: "Comidas & Mantimentos" },
+            { name: "LATA DE AZEITE DE OLIVA", totalQty: 1, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "ARROZ", totalQty: 5, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "SABÃO DE CÔCO", totalQty: 2, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "VELA BRANCA DE 12 HORAS", totalQty: 4, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "VELAS DE 7 DIAS", totalQty: 3, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "BATATA DOCE", totalQty: 1, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "QUARTINHA BRANCA COM ASA MÉDIA", totalQty: 1, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "BOLO CONFEITADOS", totalQty: 2, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "VASO DE CRISÂNTEMO BRANCO", totalQty: 2, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "CAIXA DE MAIZENA", totalQty: 1, unit: "cx", category: "Comidas & Mantimentos" },
+            { name: "PACOTES DE COCO RALADO", totalQty: 3, unit: "pct", category: "Comidas & Mantimentos" },
+            { name: "LEITE", totalQty: 4, unit: "L", category: "Comidas & Mantimentos" },
+            { name: "AÇÚCAR", totalQty: 5, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "TIGELA DE LOUÇA BRANCA MÉDIA Nº 6", totalQty: 1, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "PRATOS DE LOUÇA BRANCO FUNDOS", totalQty: 2, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "CONCHAS BRANCAS MÉDIA – ESTILO SHELL", totalQty: 4, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "CRISTAL PEQUENO TRANSPARENTE", totalQty: 1, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "CORVINAS OU TAINHAS COMPLETA (SEM TIRAR BARBATANAS)", totalQty: 2, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "MOEDAS DE R$ 1,00", totalQty: 66, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "CARTELAS DE 30 OVOS BRANCOS", totalQty: 4, unit: "cx", category: "Comidas & Mantimentos" },
+            { name: "CAMARÃO SECO", totalQty: 2, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "CEBOLA", totalQty: 3, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "LATA DE LEITE CONDENSADO", totalQty: 4, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "FRUTAS A VONTADE E DOCES A GOSTO (BRANCOS)", totalQty: 1, unit: "pct", category: "Comidas & Mantimentos" },
+            { name: "GRÃO DE BICO", totalQty: 3, unit: "Kg", category: "Comidas & Mantimentos" },
+            { name: "COCOS SECOS", totalQty: 2, unit: "un", category: "Comidas & Mantimentos" },
+            { name: "MELAÇO", totalQty: 1, unit: "L", category: "Comidas & Mantimentos" },
+            { name: "CARTUCHOS DE POLVORA", totalQty: 2, unit: "un", category: "Comidas & Mantimentos" },
+
+            // TECIDOS
+            { name: "TNT BRANCO", totalQty: 6, unit: "m", category: "Tecidos" },
+            { name: "TNT PRETO", totalQty: 1, unit: "m", category: "Tecidos" },
+            { name: "TNT VERMELHO", totalQty: 1, unit: "m", category: "Tecidos" },
+
+            // RELAÇÃO DE BICHOS
+            { name: "EBÓS: PES SECOS", totalQty: 5, unit: "un", category: "Relação de Bichos" },
+            { name: "BORI: ANGOLA", totalQty: 1, unit: "un", category: "Relação de Bichos" },
+            { name: "BORI: POMBO BRANCO", totalQty: 1, unit: "un", category: "Relação de Bichos" },
+            { name: "BORI: IBI", totalQty: 1, unit: "un", category: "Relação de Bichos" },
+            { name: "OXUMARE: FRANGOS DE COR OU BRANCOS", totalQty: 6, unit: "un", category: "Relação de Bichos" },
+            { name: "OXUMARE: FRANGAS DE COR OU BRANCAS", totalQty: 6, unit: "un", category: "Relação de Bichos" },
+            { name: "OXUMARE: CASAL DE GANÇO", totalQty: 1, unit: "un", category: "Relação de Bichos" },
+            { name: "OXUMARE: CASAL DE ANGOLAS", totalQty: 1, unit: "un", category: "Relação de Bichos" },
+            { name: "YEONJA: FRANGAS BRANCAS", totalQty: 4, unit: "un", category: "Relação de Bichos" },
+            { name: "YEONJA: ANGOLA", totalQty: 1, unit: "un", category: "Relação de Bichos" },
+            { name: "YEONJA: PATA BRANCA", totalQty: 1, unit: "un", category: "Relação de Bichos" },
+            { name: "ORUNCÓ: POMBO BRANCO", totalQty: 1, unit: "un", category: "Relação de Bichos" },
+            { name: "QUEDA DO KELE: POMBO BRANCO (Comprar no dia)", totalQty: 1, unit: "un", category: "Relação de Bichos" }
+        ];
+
+        // --- ESTADO DA APLICAÇÃO ---
+        let items = [];
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadTheme();
+            loadItems();
+            render();
+        });
+
+        // --- SISTEMA DE TEMA ---
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        // --- LOCALSTORAGE & INICIALIZAÇÃO ---
+        function saveItems() {
+            localStorage.setItem('shopping_list_victoria_v2', JSON.stringify(items));
+        }
+
+        function loadItems() {
+            const data = localStorage.getItem('shopping_list_victoria_v2');
+            if (data) {
+                try {
+                    items = JSON.parse(data);
+                } catch(e) {
+                    console.error("Erro ao ler LocalStorage", e);
+                    initDefaultList();
+                }
+            } else {
+                initDefaultList();
+            }
+        }
+
+        function initDefaultList() {
+            items = defaultList.map(item => ({
+                id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substr(2, 9),
+                name: item.name,
+                totalQty: item.totalQty,
+                purchasedQty: 0,
+                unit: item.unit,
+                category: item.category,
+                createdAt: Date.now()
+            }));
+            saveItems();
+        }
+
+        function resetToDefaultList() {
+            if (confirm("Deseja restaurar a lista original com todos os itens zerados? Isso apagará alterações personalizadas.")) {
+                initDefaultList();
+                render();
+            }
+        }
+
+        // --- CONTROLE DE MANIPULAÇÃO DOS ITENS ---
+        function handleAddItem(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('itemName');
+            const qtyInput = document.getElementById('itemQty');
+            const unitSelect = document.getElementById('itemUnit');
+            const categorySelect = document.getElementById('itemCategory');
+
+            const name = nameInput.value.trim();
+            const totalQty = parseFloat(qtyInput.value) || 1;
+            const unit = unitSelect.value;
+            const category = categorySelect.value;
+
+            if (!name) return;
+
+            const newItem = {
+                id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substr(2, 9),
+                name,
+                totalQty,
+                purchasedQty: 0,
+                unit,
+                category,
+                createdAt: Date.now()
+            };
+
+            items.unshift(newItem);
+            saveItems();
+            render();
+
+            nameInput.value = '';
+            qtyInput.value = '1';
+            nameInput.focus();
+        }
+
+        function changePurchased(id, delta) {
+            items = items.map(item => {
+                if (item.id === id) {
+                    const newPurchased = Math.max(0, Math.min(item.totalQty, (item.purchasedQty || 0) + delta));
+                    return { ...item, purchasedQty: Number(newPurchased.toFixed(2)) };
+                }
+                return item;
+            });
+            saveItems();
+            render();
+        }
+
+        function setPurchasedDirect(id, value) {
+            const numericValue = parseFloat(value);
+            items = items.map(item => {
+                if (item.id === id) {
+                    const validVal = isNaN(numericValue) ? 0 : Math.max(0, Math.min(item.totalQty, numericValue));
+                    return { ...item, purchasedQty: Number(validVal.toFixed(2)) };
+                }
+                return item;
+            });
+            saveItems();
+            render();
+        }
+
+        function toggleComplete(id) {
+            items = items.map(item => {
+                if (item.id === id) {
+                    const isFullyPurchased = item.purchasedQty >= item.totalQty;
+                    return { ...item, purchasedQty: isFullyPurchased ? 0 : item.totalQty };
+                }
+                return item;
+            });
+            saveItems();
+            render();
+        }
+
+        function deleteItem(id) {
+            items = items.filter(item => item.id !== id);
+            saveItems();
+            render();
+        }
+
+        function clearCompleted() {
+            const completedCount = items.filter(i => i.purchasedQty >= i.totalQty).length;
+            if (completedCount === 0) return;
+            
+            if (confirm(`Remover ${completedCount} item(ns) completamente comprados?`)) {
+                items = items.filter(i => i.purchasedQty < i.totalQty);
+                saveItems();
+                render();
+            }
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            render();
+        }
+
+        function handleSearch(e) {
+            searchQuery = e.target.value.toLowerCase();
+            render();
+        }
+
+        // --- RENDERIZAÇÃO ---
+        function render() {
+            renderStats();
+            renderFilterButtons();
+            renderItemsList();
+        }
+
+        function renderStats() {
+            const totalCount = items.length;
+            let completedCount = 0;
+            let totalUnitsSum = 0;
+            let purchasedUnitsSum = 0;
+
+            items.forEach(i => {
+                totalUnitsSum += i.totalQty;
+                purchasedUnitsSum += Math.min(i.totalQty, i.purchasedQty || 0);
+                if ((i.purchasedQty || 0) >= i.totalQty) {
+                    completedCount++;
+                }
+            });
+
+            const pendingCount = totalCount - completedCount;
+            const percentage = totalUnitsSum === 0 ? 0 : Math.round((purchasedUnitsSum / totalUnitsSum) * 100);
+
+            document.getElementById('statTotal').innerText = totalCount;
+            document.getElementById('statPending').innerText = pendingCount;
+            document.getElementById('statCompleted').innerText = completedCount;
+            document.getElementById('progressBar').style.width = `${percentage}%`;
+            document.getElementById('progressText').innerText = `${percentage}%`;
+        }
+
+        function renderFilterButtons() {
+            ['all', 'pending', 'completed'].forEach(f => {
+                const btn = document.getElementById(`filterBtn-${f}`);
+                if (f === currentFilter) {
+                    btn.className = "px-3 py-1.5 rounded-lg transition bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold shadow-sm";
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-lg transition text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200";
+                }
+            });
+        }
+
+        function renderItemsList() {
+            const container = document.getElementById('itemsContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            // Filtragem por status e palavra-chave
+            let filtered = items.filter(item => {
+                const isCompleted = (item.purchasedQty || 0) >= item.totalQty;
+                const matchesFilter = currentFilter === 'all' ? true :
+                                      currentFilter === 'completed' ? isCompleted : !isCompleted;
+                const matchesSearch = item.name.toLowerCase().includes(searchQuery) ||
+                                      item.category.toLowerCase().includes(searchQuery);
+                return matchesFilter && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Agrupar por Categoria
+            const categoriesOrder = ["Ibá & Artefatos", "Comidas & Mantimentos", "Tecidos", "Relação de Bichos", "Geral"];
+            const grouped = {};
+
+            filtered.forEach(item => {
+                const cat = item.category || "Geral";
+                if (!grouped[cat]) grouped[cat] = [];
+                grouped[cat].push(item);
+            });
+
+            // Ordenar categorias segundo a lista original ou alfabeticamente
+            const sortedCategories = Object.keys(grouped).sort((a, b) => {
+                let idxA = categoriesOrder.indexOf(a);
+                let idxB = categoriesOrder.indexOf(b);
+                if (idxA === -1) idxA = 99;
+                if (idxB === -1) idxB = 99;
+                return idxA - idxB;
+            });
+
+            let html = '';
+
+            sortedCategories.forEach(category => {
+                const catItems = grouped[category];
+                if (catItems.length === 0) return;
+
+                html += `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1.5 px-1">
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-500 flex items-center gap-1.5">
+                                <span>${getCategoryIcon(category)}</span>
+                                <span>${escapeHtml(category)}</span>
+                            </h2>
+                            <span class="text-[11px] text-slate-400 font-medium">${catItems.length} item(ns)</span>
+                        </div>
+                        <div class="space-y-2">
+                            ${catItems.map(item => renderItemRow(item)).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderItemRow(item) {
+            const purchased = item.purchasedQty || 0;
+            const isCompleted = purchased >= item.totalQty;
+            const itemPercent = Math.min(100, Math.round((purchased / item.totalQty) * 100));
+
+            return `
+                <div class="item-enter group flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border ${isCompleted ? 'border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/20 dark:bg-emerald-950/10' : 'border-slate-200/80 dark:border-slate-700/60'} shadow-sm transition hover:border-brand-500/50 gap-3">
+                    
+                    <!-- Lado Esquerdo: Check + Nome + Barra do Item -->
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                        <!-- Checkbox -->
+                        <button onclick="toggleComplete('${item.id}')" aria-label="Marcar como totalmente comprado"
+                            class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${isCompleted ? 'bg-brand-500 border-brand-500 text-white shadow-sm' : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 hover:border-brand-400'}">
+                            ${isCompleted ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+                        </button>
+
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-semibold transition ${isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'}">
+                                    ${escapeHtml(item.name)}
+                                </span>
+                            </div>
+
+                            <!-- Barra de progresso individual se for parcial -->
+                            <div class="flex items-center gap-2 mt-1.5">
+                                <div class="w-24 bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden shrink-0">
+                                    <div class="bg-brand-500 h-full rounded-full transition-all" style="width: ${itemPercent}%"></div>
+                                </div>
+                                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                    ${purchased} de ${item.totalQty} ${item.unit}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lado Direito: Controles de Quantidade Comprada -->
+                    <div class="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100 dark:border-slate-700/50 shrink-0">
+                        <div class="flex items-center gap-1 bg-slate-50 dark:bg-slate-900/60 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/60">
+                            <button onclick="changePurchased('${item.id}', -1)" title="Subtrair 1"
+                                class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs shadow-xs font-bold active:scale-95 transition">
+                                -
+                            </button>
+                            
+                            <!-- Input para digitação direta da quantidade comprada -->
+                            <input type="number" value="${purchased}" min="0" max="${item.totalQty}" step="any"
+                                onchange="setPurchasedDirect('${item.id}', this.value)"
+                                class="w-12 text-center text-xs font-bold bg-transparent text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-brand-500 rounded-md">
+
+                            <button onclick="changePurchased('${item.id}', 1)" title="Adicionar 1"
+                                class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs shadow-xs font-bold active:scale-95 transition">
+                                +
+                            </button>
+                        </div>
+
+                        <!-- Botão Remover Item -->
+                        <button onclick="deleteItem('${item.id}')" title="Remover item"
+                            class="p-2 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition opacity-80 sm:opacity-0 group-hover:opacity-100">
+                            <i class="fa-solid fa-xmark text-base"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getCategoryIcon(cat) {
+            switch(cat) {
+                case 'Ibá & Artefatos': return '📿';
+                case 'Comidas & Mantimentos': return '🌾';
+                case 'Tecidos': return '🧵';
+                case 'Relação de Bichos': return '🕊️';
+                default: return '📦';
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[m];
+            });
+        }
+    </script>
+</body>
+</html>
